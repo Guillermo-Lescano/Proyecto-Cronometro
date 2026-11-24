@@ -13,28 +13,39 @@ import ShareIcon from "@mui/icons-material/Share";
 import type { ScreenProps } from "../types";
 import { useTimerStore } from "../store/TimerStoreContext";
 import { formatElapsed } from "../utils/time";
+import { laneMeters } from "../utils/lane";
 import {
   laneToText,
   copyToClipboard,
   downloadCsv,
   swimmerRows,
-  bestPartialMs,
+  bestPartialsByMeters,
+  isBestRow,
 } from "../utils/export";
 import { exportResultsPdf } from "../utils/pdf";
 
-// Mejoró (tiempo menor) en verde con flecha hacia abajo, empeoró
-// (tiempo mayor) en rojo con flecha hacia arriba, igual en gris sin
-// ícono. null = primera tirada del nadador, no hay con qué comparar.
-// `word` y `value` van separados (en vez de un solo label) para
-// poder esconder la palabra en pantallas angostas y quedarnos solo
-// con el ícono + el número, que ya alcanza para entenderlo.
+// Mejoró (tiempo menor): verde con flecha hacia abajo. Empeoró: rojo con
+// flecha hacia arriba. Igual: gris. Sin parcial previo de la misma
+// distancia del mismo nadador: "sin comparación" en gris.
+// `collapsible`: la palabra se puede esconder en pantallas angostas
+// (queda ícono + número); en "Igual" y "sin comparación" la palabra ES
+// toda la información, así que no se esconde.
 function diffDisplay(diffMs: number | null): {
   word: string;
   value: string;
   color: string;
   Icon: typeof ArrowDownwardIcon | null;
-} | null {
-  if (diffMs === null) return null;
+  collapsible: boolean;
+} {
+  if (diffMs === null) {
+    return {
+      word: "sin comparación",
+      value: "",
+      color: "text.secondary",
+      Icon: null,
+      collapsible: false,
+    };
+  }
   const diffSec = diffMs / 1000;
   if (diffMs < 0) {
     return {
@@ -42,6 +53,7 @@ function diffDisplay(diffMs: number | null): {
       value: `${diffSec.toFixed(2)} s`,
       color: "primary.main",
       Icon: ArrowDownwardIcon,
+      collapsible: true,
     };
   }
   if (diffMs > 0) {
@@ -50,9 +62,16 @@ function diffDisplay(diffMs: number | null): {
       value: `+${diffSec.toFixed(2)} s`,
       color: "error.main",
       Icon: ArrowUpwardIcon,
+      collapsible: true,
     };
   }
-  return { word: "Igual", value: "", color: "text.secondary", Icon: null };
+  return {
+    word: "Igual",
+    value: "",
+    color: "text.secondary",
+    Icon: null,
+    collapsible: false,
+  };
 }
 
 // No todos los navegadores tienen Web Share (sobre todo de
@@ -91,27 +110,29 @@ export default function ResultsScreen({ goTo }: ScreenProps) {
     );
   }
 
+  const lanes = run.lanes;
+
   return (
     <Box>
       <Typography variant="h5" sx={{ my: 1.5 }}>
         Resultados
       </Typography>
 
-      {run.map((lane, i) => {
+      {lanes.map((lane, i) => {
         const total = lane.sp.length ? lane.sp[lane.sp.length - 1].a : 0;
-        const totalMeters = lane.sp.length * (lane.m || 50);
 
         return (
           <Paper key={i} sx={{ p: 1.5, mb: 1.5, borderRadius: 3 }}>
             <Typography variant="h6" sx={{ color: "warning.main", mb: 1 }}>
-              {lane.team} · {totalMeters} m · Total {formatElapsed(total)}
+              {lane.team} · {laneMeters(lane)} m · Total {formatElapsed(total)}
             </Typography>
 
             {lane.sw.map((name, j) => {
               const rows = swimmerRows(lane, j);
               if (rows.length === 0) return null;
-              const sum = rows.reduce((acc, row) => acc + row.partial, 0);
-              const bestMs = bestPartialMs(rows);
+              const sumMs = rows.reduce((acc, row) => acc + row.partial, 0);
+              const sumMeters = rows.reduce((acc, row) => acc + row.meters, 0);
+              const best = bestPartialsByMeters(rows);
 
               return (
                 <Box key={j} sx={{ mb: 1.5 }}>
@@ -122,7 +143,7 @@ export default function ResultsScreen({ goTo }: ScreenProps) {
                       color="text.secondary"
                       variant="body2"
                     >
-                      ({rows.length * (lane.m || 50)} m · {formatElapsed(sum)})
+                      ({sumMeters} m · {formatElapsed(sumMs)})
                     </Typography>
                   </Typography>
                   <Box
@@ -133,19 +154,19 @@ export default function ResultsScreen({ goTo }: ScreenProps) {
                   >
                     {rows.map((row) => {
                       const diff = diffDisplay(row.diffMs);
-                      const isBest = bestMs !== null && row.partial === bestMs;
+                      const isBest = isBestRow(row, best);
                       return (
                         <Box
                           key={row.index}
                           sx={{
                             display: "grid",
-                            gridTemplateColumns: "28px 1fr 1.9fr",
+                            gridTemplateColumns: "28px 1fr 2fr",
                             gap: { xs: 0.4, sm: 0.75 },
                             py: 0.35,
                             alignItems: "center",
                             fontSize: { xs: 13, sm: 15 },
-                            "@media (max-width: 430px)": {
-                              gridTemplateColumns: "22px 0.9fr 2fr",
+                            "@media (max-width: 400px)": {
+                              gridTemplateColumns: "22px 0.85fr 2.1fr",
                               gap: 0.25,
                               fontSize: 12,
                             },
@@ -157,8 +178,8 @@ export default function ResultsScreen({ goTo }: ScreenProps) {
                             sx={{
                               display: "flex",
                               alignItems: "center",
-                              flexWrap: "nowrap",
-                              gap: 0.4,
+                              flexWrap: "wrap",
+                              columnGap: 0.5,
                             }}
                           >
                             <Box
@@ -170,51 +191,68 @@ export default function ResultsScreen({ goTo }: ScreenProps) {
                               }}
                             >
                               <span>{formatElapsed(row.partial)}</span>
+                              <Box
+                                component="span"
+                                sx={{
+                                  color: "text.secondary",
+                                  fontSize: { xs: 10.5, sm: 12 },
+                                }}
+                              >
+                                {row.meters}m
+                              </Box>
                               <StarIcon
                                 titleAccess={
                                   isBest
-                                    ? "Mejor marca de este nadador"
+                                    ? "Mejor tiempo de este nadador en su distancia"
                                     : undefined
                                 }
                                 sx={{
                                   fontSize: { xs: 13, sm: 15 },
                                   color: "warning.main",
+                                  // Siempre ocupa el espacio, visible solo
+                                  // si es el mejor tiempo: así lo que sigue
+                                  // arranca siempre en la misma posición.
                                   visibility: isBest ? "visible" : "hidden",
                                 }}
                               />
                             </Box>
-                            {diff && (
+                            <Box
+                              sx={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 0.25,
+                                color: diff.color,
+                                fontFamily: "system-ui, sans-serif",
+                                fontSize: { xs: 11, sm: 12 },
+                                whiteSpace: "nowrap",
+                              }}
+                            >
+                              {diff.Icon && (
+                                <diff.Icon
+                                  sx={{ fontSize: { xs: 12, sm: 13 } }}
+                                />
+                              )}
                               <Box
-                                sx={{
-                                  display: "flex",
-                                  alignItems: "center",
-                                  gap: 2,
-                                  color: diff.color,
-                                  fontFamily: "system-ui, sans-serif",
-                                  fontSize: { xs: 11, sm: 12 },
-                                  whiteSpace: "nowrap",
-                                }}
+                                component="span"
+                                sx={
+                                  diff.collapsible
+                                    ? {
+                                        // Ancho fijo para que el número
+                                        // arranque siempre en la misma
+                                        // columna.
+                                        display: "inline-block",
+                                        minWidth: "9ch",
+                                        "@media (max-width: 400px)": {
+                                          display: "none",
+                                        },
+                                      }
+                                    : undefined
+                                }
                               >
-                                {diff.Icon && (
-                                  <diff.Icon
-                                    sx={{ fontSize: { xs: 12, sm: 13 } }}
-                                  />
-                                )}
-                                <Box
-                                  component="span"
-                                  sx={{
-                                    display: "inline-block",
-                                    minWidth: "9ch",
-                                    "@media (max-width: 400px)": {
-                                      display: "none",
-                                    },
-                                  }}
-                                >
-                                  {diff.word}
-                                </Box>
-                                {diff.value}
+                                {diff.word}
                               </Box>
-                            )}
+                              {diff.value}
+                            </Box>
                           </Box>
                         </Box>
                       );
@@ -270,7 +308,9 @@ export default function ResultsScreen({ goTo }: ScreenProps) {
             color="primary"
             fullWidth
             onClick={() =>
-              handleCopy(run.map((lane) => laneToText(lane, true)).join("\n\n"))
+              handleCopy(
+                lanes.map((lane) => laneToText(lane, true)).join("\n\n"),
+              )
             }
           >
             Copiar todo
@@ -281,7 +321,7 @@ export default function ResultsScreen({ goTo }: ScreenProps) {
               startIcon={<ShareIcon />}
               onClick={() =>
                 shareText(
-                  run.map((lane) => laneToText(lane, true)).join("\n\n"),
+                  lanes.map((lane) => laneToText(lane, true)).join("\n\n"),
                   "Resultados — Crono Natación",
                 )
               }
@@ -303,13 +343,17 @@ export default function ResultsScreen({ goTo }: ScreenProps) {
           )}
         </Stack>
         <Stack direction="row" spacing={1}>
-          <Button variant="outlined" fullWidth onClick={() => downloadCsv(run)}>
+          <Button
+            variant="outlined"
+            fullWidth
+            onClick={() => downloadCsv(lanes)}
+          >
             Exportar CSV
           </Button>
           <Button
             variant="outlined"
             fullWidth
-            onClick={() => exportResultsPdf(run)}
+            onClick={() => exportResultsPdf(lanes)}
           >
             Exportar PDF
           </Button>

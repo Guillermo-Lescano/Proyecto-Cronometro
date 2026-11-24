@@ -19,24 +19,26 @@ const MIN_LANES = 1;
 export default function ConfigScreen({ goTo }: ScreenProps) {
   const { config, updateConfig, run, startRace, resetEverything } =
     useTimerStore();
-  // Buffer local para poder borrar el campo de metros sin que se
-  // pise con el valor anterior hasta que se tipea algo nuevo.
-  const [metersInput, setMetersInput] = useState(String(config.m));
+  // Borrador del campo de duración: deja borrar el número mientras se
+  // tipea sin que salte al valor anterior. null = mostrar lo guardado.
+  const [sessionDraft, setSessionDraft] = useState<string | null>(null);
 
-  const setMeters = (raw: string) => {
-    setMetersInput(raw);
+  const setSession = (raw: string) => {
+    setSessionDraft(raw);
     const n = parseInt(raw, 10);
-    updateConfig((prev) => ({
-      ...prev,
-      m: Number.isFinite(n) && n > 0 ? n : prev.m,
-    }));
+    if (Number.isFinite(n) && n > 0) {
+      updateConfig((prev) => ({ ...prev, sessionMinutes: n }));
+    }
   };
 
   const addLane = () => {
     updateConfig((prev: TimerConfig) =>
       prev.cfg.length >= MAX_LANES
         ? prev
-        : { ...prev, cfg: [...prev.cfg, { team: "", per: 1, sw: ["", ""] }] },
+        : {
+            ...prev,
+            cfg: [...prev.cfg, { team: "", stintM: 50, sw: ["", ""] }],
+          },
     );
   };
 
@@ -62,11 +64,11 @@ export default function ConfigScreen({ goTo }: ScreenProps) {
     }));
   };
 
-  const setPer = (i: number, raw: string) => {
-    const per = Math.max(0, parseInt(raw, 10) || 0);
+  const setStintM = (i: number, raw: string) => {
+    const stintM = Math.max(0, parseInt(raw, 10) || 0);
     updateConfig((prev) => ({
       ...prev,
-      cfg: prev.cfg.map((c, idx) => (idx === i ? { ...c, per } : c)),
+      cfg: prev.cfg.map((c, idx) => (idx === i ? { ...c, stintM } : c)),
     }));
   };
 
@@ -118,7 +120,7 @@ export default function ConfigScreen({ goTo }: ScreenProps) {
   };
 
   const handleStart = () => {
-    const hasSplits = run?.some((lane) => lane.sp.length > 0);
+    const hasSplits = run?.lanes.some((lane) => lane.sp.length > 0);
     if (
       hasSplits &&
       !window.confirm("Hay parciales guardados. ¿Empezar de nuevo y borrarlos?")
@@ -137,7 +139,7 @@ export default function ConfigScreen({ goTo }: ScreenProps) {
     )
       return;
     resetEverything();
-    setMetersInput("50");
+    setSessionDraft(null);
   };
 
   return (
@@ -168,9 +170,11 @@ export default function ConfigScreen({ goTo }: ScreenProps) {
           sx={{ mt: 1.5 }}
           fullWidth
           type="number"
-          label="Metros por parcial"
-          value={metersInput}
-          onChange={(e) => setMeters(e.target.value)}
+          label="Duración de la sesión (minutos)"
+          helperText="Solo informativa: no detiene el cronómetro"
+          value={sessionDraft ?? String(config.sessionMinutes)}
+          onChange={(e) => setSession(e.target.value)}
+          onBlur={() => setSessionDraft(null)}
           inputProps={{ min: 1, inputMode: "numeric" }}
         />
       </Paper>
@@ -205,8 +209,9 @@ export default function ConfigScreen({ goTo }: ScreenProps) {
             sx={{ mt: 1.5, mb: 1 }}
           >
             Nadadores en orden de turno (arrastrá el ícono ⠿ para cambiar el
-            orden) · "Parc./nad.": 1 = pasa al siguiente nadador en cada parcial
-            (recomendado), 0 = cambio manual
+            orden). "Metros/tirada": al llegar a esa distancia el turno pasa al
+            siguiente nadador (0 = cambio manual, tocando el nombre en el
+            cronómetro). Los nombres en blanco se ignoran.
           </Typography>
 
           <SwimmerList
@@ -231,12 +236,12 @@ export default function ConfigScreen({ goTo }: ScreenProps) {
               Agregar nadador
             </Button>
             <TextField
-              sx={{ flex: "0 0 140px" }}
+              sx={{ flex: "0 0 150px" }}
               size="small"
               type="number"
-              label="Parc./nad."
-              value={lane.per}
-              onChange={(e) => setPer(i, e.target.value)}
+              label="Metros/tirada"
+              value={lane.stintM}
+              onChange={(e) => setStintM(i, e.target.value)}
               inputProps={{ min: 0, inputMode: "numeric" }}
             />
           </Stack>

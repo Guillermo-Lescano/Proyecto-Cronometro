@@ -1,13 +1,17 @@
 import Box from "@mui/material/Box";
-import Stack from "@mui/material/Stack";
 import Button from "@mui/material/Button";
 import IconButton from "@mui/material/IconButton";
-import Divider from "@mui/material/Divider";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
+import PauseIcon from "@mui/icons-material/Pause";
+import PlayArrowIcon from "@mui/icons-material/PlayArrow";
+import RestartAltIcon from "@mui/icons-material/RestartAlt";
 import SettingsIcon from "@mui/icons-material/Settings";
 import type { ScreenProps } from "../types";
 import { useTimerStore } from "../store/TimerStoreContext";
 import { useWakeLock } from "../hooks/useWakeLock";
-import LanePanel from "../components/LanePanel";
+import LaneCard from "../components/LaneCard";
+import { formatClock } from "../utils/time";
 
 function vibrate() {
   if ("vibrate" in navigator) {
@@ -22,23 +26,19 @@ function vibrate() {
 export default function RunScreen({ goTo }: ScreenProps) {
   const {
     run,
+    config,
     getElapsedMs,
-    toggleLane,
-    startAllLanes,
-    stopAllLanes,
+    toggleClock,
     splitLane,
     undoSplit,
-    resetLane,
+    nextSwimmer,
     resetAll,
   } = useTimerStore();
 
-  const hasRunningLane = !!run?.some((lane) => lane.running);
-  useWakeLock(hasRunningLane);
-
-  const handleSplit = (index: number) => {
-    vibrate();
-    splitLane(index);
-  };
+  const clockRunning = !!run?.clock.running;
+  // Pantalla encendida mientras el cronómetro corre; se libera al
+  // pausar y se vuelve a pedir si la app vuelve a primer plano.
+  useWakeLock(clockRunning);
 
   if (!run) {
     return (
@@ -50,6 +50,23 @@ export default function RunScreen({ goTo }: ScreenProps) {
     );
   }
 
+  const elapsed = getElapsedMs();
+  const hasData = elapsed > 0 || run.lanes.some((lane) => lane.sp.length > 0);
+
+  const handleLap = (index: number, meters: number) => {
+    vibrate();
+    splitLane(index, meters);
+  };
+
+  const handleReset = () => {
+    if (!hasData) return;
+    if (
+      window.confirm("¿Reiniciar el cronómetro y borrar todos los parciales?")
+    ) {
+      resetAll();
+    }
+  };
+
   return (
     <Box>
       <Stack direction="row" spacing={1} sx={{ my: 1.5 }}>
@@ -57,6 +74,7 @@ export default function RunScreen({ goTo }: ScreenProps) {
           Resultados
         </Button>
         <IconButton
+          aria-label="Ajustes"
           onClick={() => goTo("config")}
           sx={{ border: "2px solid", borderColor: "divider" }}
         >
@@ -64,86 +82,75 @@ export default function RunScreen({ goTo }: ScreenProps) {
         </IconButton>
       </Stack>
 
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{
-          position: "sticky",
-          top: "env(safe-area-inset-top, 0px)",
-          bgcolor: "background.default",
-          py: 1,
-          mb: 1.5,
-          zIndex: 5,
-        }}
-      >
-        <Button
-          variant="contained"
-          color="primary"
-          fullWidth
-          onClick={startAllLanes}
+      <Box sx={{ textAlign: "center", my: 2 }}>
+        <Typography
+          component="div"
+          sx={{
+            fontFamily: "ui-monospace, Menlo, monospace",
+            fontWeight: 800,
+            fontSize: { xs: 56, sm: 76 },
+            lineHeight: 1,
+            color: "primary.main",
+          }}
         >
-          ▶ Iniciar todos
-        </Button>
-        <Button
-          variant="contained"
-          color="error"
-          fullWidth
-          onClick={stopAllLanes}
-        >
-          ■ Frenar todos
-        </Button>
-      </Stack>
+          {formatClock(elapsed)}
+        </Typography>
+        <Typography variant="caption" color="text.secondary" display="block">
+          Sesión: {config.sessionMinutes}:00
+        </Typography>
 
-      {/* <Box
-        sx={{
-          display: "grid",
-          gap: 1.25,
-          gridTemplateColumns:
-            "repeat(auto-fit, minmax(min(100%, 270px), 1fr))",
-        }}
-      > */}
+        <Stack
+          direction="row"
+          spacing={1.5}
+          justifyContent="center"
+          sx={{ mt: 1.5 }}
+        >
+          <Button
+            variant="contained"
+            color={clockRunning ? "secondary" : "primary"}
+            startIcon={clockRunning ? <PauseIcon /> : <PlayArrowIcon />}
+            onClick={toggleClock}
+            sx={{ minWidth: 150, minHeight: 52, fontSize: 18 }}
+          >
+            {clockRunning ? "Pausar" : elapsed > 0 ? "Seguir" : "Iniciar"}
+          </Button>
+          <Button
+            variant="outlined"
+            startIcon={<RestartAltIcon />}
+            onClick={handleReset}
+            disabled={!hasData}
+            sx={{ minHeight: 52 }}
+          >
+            Reset
+          </Button>
+        </Stack>
+      </Box>
+
       <Box
         sx={{
           display: "grid",
-          gap: 1,
-          gridTemplateColumns: "1fr 1fr",
-          "@media (max-width: 350px)": {
-            gridTemplateColumns: "1fr",
-            gap: 4,
+          gap: 1.25,
+          // Celular: 2 por fila. Pantallas anchas: lado a lado, los que
+          // entren. En pantallas muy angostas, 1 por fila.
+          gridTemplateColumns: {
+            xs: "1fr 1fr",
+            md: "repeat(auto-fit, minmax(260px, 1fr))",
           },
+          "@media (max-width: 350px)": { gridTemplateColumns: "1fr" },
         }}
       >
-        {run.map((lane, i) => (
-          <LanePanel
+        {run.lanes.map((lane, i) => (
+          <LaneCard
             key={i}
             lane={lane}
-            elapsedMs={getElapsedMs(lane)}
-            onToggle={() => toggleLane(i)}
-            onSplit={() => handleSplit(i)}
+            laneNumber={i + 1}
+            clockRunning={clockRunning}
+            onLap={(meters) => handleLap(i, meters)}
             onUndo={() => undoSplit(i)}
-            onReset={() => resetLane(i)}
+            onNextSwimmer={() => nextSwimmer(i)}
           />
         ))}
       </Box>
-
-      <Divider sx={{ my: 2, borderColor: "divider" }} />
-
-      <Button
-        variant="contained"
-        color="error"
-        fullWidth
-        onClick={() => {
-          if (
-            window.confirm(
-              "¿Reiniciar todos los cronómetros? Se borran todos los parciales.",
-            )
-          ) {
-            resetAll();
-          }
-        }}
-      >
-        Reiniciar todo
-      </Button>
     </Box>
   );
 }

@@ -2,10 +2,11 @@ import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import type { LaneRun } from '../store/types'
 import { formatElapsed } from './time'
-import { swimmerRows, bestPartialMs } from './export'
+import { laneMeters } from './lane'
+import { swimmerRows, bestPartialsByMeters, isBestRow } from './export'
 
 function diffCellText(diffMs: number | null): string {
-  if (diffMs === null) return '—'
+  if (diffMs === null) return 'sin comparación'
   const diffSec = diffMs / 1000
   if (diffMs < 0) return `Mejoró ${diffSec.toFixed(2)}s`
   if (diffMs > 0) return `Empeoró +${diffSec.toFixed(2)}s`
@@ -32,9 +33,10 @@ export function exportResultsPdf(run: LaneRun[], filename = 'resultados.pdf'): v
   let cursorY = 32
 
   run.forEach((lane, i) => {
-    const totalMeters = lane.sp.length * (lane.m || 50)
     const total = lane.sp.length ? lane.sp[lane.sp.length - 1].a : 0
 
+    // Si no entra ni el título del andarivel antes del margen
+    // inferior, arrancamos página nueva en vez de cortarlo a la mitad.
     if (cursorY > pageHeight - 35) {
       doc.addPage()
       cursorY = 20
@@ -45,28 +47,31 @@ export function exportResultsPdf(run: LaneRun[], filename = 'resultados.pdf'): v
     doc.text(`Andarivel ${i + 1} · ${lane.team}`, 14, cursorY)
     doc.setFontSize(10)
     doc.setTextColor(110)
-    doc.text(`${totalMeters} m total · ${formatElapsed(total)}`, 14, cursorY + 5)
+    doc.text(`${laneMeters(lane)} m total · ${formatElapsed(total)}`, 14, cursorY + 5)
     cursorY += 10
 
     const body: string[][] = []
+    // Filas (por posición dentro de `body`) que son el mejor tiempo de
+    // su nadador en su distancia — para resaltarlas. La fuente por
+    // defecto de jsPDF no dibuja emojis, así que se pinta la fila y se
+    // aclara en texto.
     const bestRowIndexes = new Set<number>()
-    // Primera fila de cada nadador — con 10 a 12 tiradas por persona
-    // en 30-40 minutos, conviene marcar bien dónde empieza cada uno
-    // en vez de depender solo de releer el nombre repetido.
+    // Primera fila de cada nadador, para marcar dónde empieza cada uno.
     const swimmerStartRowIndexes = new Set<number>()
     lane.sw.forEach((name, j) => {
       const rows = swimmerRows(lane, j)
       if (rows.length === 0) return
       swimmerStartRowIndexes.add(body.length)
-      const bestMs = bestPartialMs(rows)
+      const best = bestPartialsByMeters(rows)
       rows.forEach((row) => {
-        const isBest = bestMs !== null && row.partial === bestMs
+        const isBest = isBestRow(row, best)
         if (isBest) bestRowIndexes.add(body.length)
         body.push([
           name,
           String(row.index + 1),
           formatElapsed(row.cumulative),
           formatElapsed(row.partial) + (isBest ? ' (mejor tiempo)' : ''),
+          `${row.meters} m`,
           diffCellText(row.diffMs),
         ])
       })
@@ -74,7 +79,7 @@ export function exportResultsPdf(run: LaneRun[], filename = 'resultados.pdf'): v
 
     autoTable(doc, {
       startY: cursorY,
-      head: [['Nadador', 'N°', 'Acumulado', 'Parcial', 'Comparación']],
+      head: [['Nadador', 'N°', 'Acumulado', 'Parcial', 'Metros', 'Comparación']],
       body,
       styles: { fontSize: 9, cellPadding: 2.5 },
       headStyles: { fillColor: [20, 20, 20], textColor: 255 },
@@ -86,11 +91,12 @@ export function exportResultsPdf(run: LaneRun[], filename = 'resultados.pdf'): v
           data.cell.styles.textColor = [20, 20, 20]
           data.cell.styles.fontStyle = 'bold'
         }
-       if (data.section === 'body' && swimmerStartRowIndexes.has(data.row.index)) {
+        if (data.section === 'body' && swimmerStartRowIndexes.has(data.row.index)) {
+          // Solo borde superior, grueso y negro; sin bordes laterales.
           ;(data.cell.styles as unknown as { lineWidth: { top: number; right: number; bottom: number; left: number } }).lineWidth = {
             top: 0.75,
             right: 0,
-            bottom: 0,
+            bottom: 0.1,
             left: 0,
           }
           data.cell.styles.lineColor = [20, 20, 20]
@@ -98,6 +104,8 @@ export function exportResultsPdf(run: LaneRun[], filename = 'resultados.pdf'): v
       },
     })
 
+    // jspdf-autotable deja la posición final de la tabla en
+    // doc.lastAutoTable; el cast es defensivo por los tipos.
     const finalY = (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY
     cursorY = (finalY ?? cursorY) + 10
   })

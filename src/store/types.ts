@@ -1,38 +1,54 @@
 // Tipos de dominio, sin nada de UI ni de persistencia mezclado acá.
 
+// Distancias de los dos botones de la pantalla de cronómetro.
+export const LAP_METERS = 50 // "+1 Vuelta"
+export const HALF_LAP_METERS = 25 // "½ Vuelta"
+
 export interface LaneConfig {
   team: string
-  per: number // parciales por nadador antes de rotar (0 = manual)
+  stintM: number // metros por tirada: al alcanzarlos pasa el turno al siguiente nadador (0 = cambio manual)
   sw: string[] // nombres de los nadadores, en orden de turno
 }
 
 export interface TimerConfig {
-  m: number // metros por parcial, valor global por defecto
+  sessionMinutes: number // duración total de la sesión, solo informativa
   cfg: LaneConfig[] // 1 a 10 andariveles
 }
 
 export interface Split {
-  a: number // tiempo acumulado en ms al tomar el parcial
-  s: number // índice del nadador que hizo esa vuelta
+  a: number // acumulado del cronómetro global al tocar el botón (ms)
+  m: number // metros de este parcial (25 o 50)
+  s: number // índice del nadador que estaba nadando
+  stintBefore: number // metros de tirada de ese nadador ANTES de este parcial (para poder deshacer)
 }
 
 export interface LaneRun {
   team: string
   sw: string[]
-  per: number
-  m: number // metros por parcial de este andarivel (copiado de config al arrancar)
-  running: boolean
-  acc: number // tiempo acumulado en ms mientras está pausado/entre inicios
-  t0: number // performance.now() al último "iniciar"
-  e0: number // Date.now() equivalente a t0, para reconstruir tras recargar
+  stintM: number
   cur: number // índice del nadador actual
+  stint: number // metros que lleva el nadador actual en su tirada
   sp: Split[]
 }
 
+// Un único cronómetro para toda la carrera. Todos los parciales de
+// todos los andariveles se calculan contra este tiempo.
+export interface ClockState {
+  running: boolean
+  acc: number // tiempo acumulado en ms mientras está pausado
+  t0: number // performance.now() al último "iniciar"
+  e0: number // Date.now() equivalente a t0, para reconstruir tras recargar
+}
+
+export interface RunState {
+  clock: ClockState
+  lanes: LaneRun[]
+}
+
 export const DEFAULT_CONFIG: TimerConfig = {
-  m: 50,
+  sessionMinutes: 40,
   cfg: [
-    { team: '', per: 1, sw: ['', ''] },
-    { team: '', per: 1, sw: ['', ''] },
+    { team: '', stintM: 50, sw: ['', ''] },
+    { team: '', stintM: 50, sw: ['', ''] },
   ],
 }

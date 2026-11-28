@@ -24,54 +24,37 @@ import {
 } from "../utils/export";
 import { exportResultsPdf } from "../utils/pdf";
 
-// Mejoró (tiempo menor): verde con flecha hacia abajo. Empeoró: rojo con
-// flecha hacia arriba. Igual: gris. Sin parcial previo de la misma
-// distancia del mismo nadador: "sin comparación" en gris.
-// `collapsible`: la palabra se puede esconder en pantallas angostas
-// (queda ícono + número); en "Igual" y "sin comparación" la palabra ES
-// toda la información, así que no se esconde.
+// Comparación contra el parcial anterior del mismo nadador y de la
+// misma distancia, sin palabras: flecha hacia abajo + verde si fue
+// más rápido, flecha hacia arriba + rojo si fue más lento. `hint` es
+// el texto accesible de la flecha (lectores de pantalla y tooltip).
 function diffDisplay(diffMs: number | null): {
-  word: string;
-  value: string;
+  label: string;
   color: string;
   Icon: typeof ArrowDownwardIcon | null;
-  collapsible: boolean;
+  hint?: string;
 } {
   if (diffMs === null) {
-    return {
-      word: "sin comparación",
-      value: "",
-      color: "text.secondary",
-      Icon: null,
-      collapsible: false,
-    };
+    return { label: "sin comparación", color: "text.secondary", Icon: null };
   }
   const diffSec = diffMs / 1000;
   if (diffMs < 0) {
     return {
-      word: "Mejoró",
-      value: `${diffSec.toFixed(2)} s`,
+      label: `${diffSec.toFixed(2)} s`,
       color: "primary.main",
       Icon: ArrowDownwardIcon,
-      collapsible: true,
+      hint: "Más rápido que su parcial anterior",
     };
   }
   if (diffMs > 0) {
     return {
-      word: "Empeoró",
-      value: `+${diffSec.toFixed(2)} s`,
+      label: `+${diffSec.toFixed(2)} s`,
       color: "error.main",
       Icon: ArrowUpwardIcon,
-      collapsible: true,
+      hint: "Más lento que su parcial anterior",
     };
   }
-  return {
-    word: "Igual",
-    value: "",
-    color: "text.secondary",
-    Icon: null,
-    collapsible: false,
-  };
+  return { label: "Igual", color: "text.secondary", Icon: null };
 }
 
 // No todos los navegadores tienen Web Share (sobre todo de
@@ -229,29 +212,11 @@ export default function ResultsScreen({ goTo }: ScreenProps) {
                             >
                               {diff.Icon && (
                                 <diff.Icon
-                                  sx={{ fontSize: { xs: 12, sm: 13 } }}
+                                  titleAccess={diff.hint}
+                                  sx={{ fontSize: { xs: 13, sm: 14 } }}
                                 />
                               )}
-                              <Box
-                                component="span"
-                                sx={
-                                  diff.collapsible
-                                    ? {
-                                        // Ancho fijo para que el número
-                                        // arranque siempre en la misma
-                                        // columna.
-                                        display: "inline-block",
-                                        minWidth: "9ch",
-                                        "@media (max-width: 400px)": {
-                                          display: "none",
-                                        },
-                                      }
-                                    : undefined
-                                }
-                              >
-                                {diff.word}
-                              </Box>
-                              {diff.value}
+                              {diff.label}
                             </Box>
                           </Box>
                         </Box>

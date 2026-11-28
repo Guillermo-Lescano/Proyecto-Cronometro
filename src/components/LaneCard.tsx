@@ -1,3 +1,6 @@
+import { useState } from "react";
+import Collapse from "@mui/material/Collapse";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import ButtonBase from "@mui/material/ButtonBase";
@@ -31,6 +34,8 @@ export default function LaneCard({
   onUndo,
   onNextSwimmer,
 }: LaneCardProps) {
+  const [open, setOpen] = useState(false);
+
   const hasSwimmers = lane.sw.length > 0;
   // Los botones de vuelta solo funcionan con el cronómetro corriendo
   // y si el andarivel tiene al menos un nadador cargado.
@@ -40,7 +45,7 @@ export default function LaneCard({
     lane.team === defaultName ? defaultName.toUpperCase() : lane.team;
 
   return (
-    <Card sx={{ borderRadius: { xs: 2, sm: 3 } }}>
+    <Card sx={{ borderRadius: { xs: 1, sm: 3 } }}>
       <CardContent
         sx={{
           p: { xs: 1, sm: 1.5 },
@@ -142,7 +147,7 @@ export default function LaneCard({
           color="warning"
           disabled={!canLap}
           onClick={() => onLap(HALF_LAP_METERS)}
-          sx={{ mt: 1, minHeight: 52 }}
+          sx={{ mt: 1, minHeight: 45 }}
         >
           ½ Vuelta ({HALF_LAP_METERS} m)
         </Button>
@@ -160,55 +165,72 @@ export default function LaneCard({
           >
             <UndoIcon />
           </IconButton>
+
           <Typography
             component="span"
             sx={{ color: "warning.main", fontWeight: 800, fontSize: 20 }}
           >
             {laneMeters(lane)} m
           </Typography>
+
+          <IconButton
+            aria-label={open ? "Ocultar parciales" : "Ver parciales"}
+            aria-expanded={open}
+            onClick={() => setOpen((o) => !o)}
+            disabled={lane.sp.length === 0}
+          >
+            <ExpandMoreIcon
+              sx={{
+                transform: open ? "rotate(180deg)" : "rotate(0deg)",
+                transition: "transform 0.2s",
+              }}
+            />
+          </IconButton>
         </Stack>
 
-        <Box
-          sx={{
-            mt: 0.5,
-            maxHeight: 130,
-            overflowY: "auto",
-            fontFamily: MONO,
-            fontSize: { xs: 11, sm: 13 },
-          }}
-        >
-          {lane.sp
-            .map((split, k) => ({ split, k }))
-            .reverse()
-            .map(({ split, k }) => (
-              <Box
-                key={k}
-                sx={{
-                  display: "grid",
-                  gridTemplateColumns: "3ch 1fr 1fr",
-                  gap: 0.75,
-                  py: 0.4,
-                  borderBottom: "1px solid",
-                  borderColor: "divider",
-                }}
-              >
-                <b>{k + 1}</b>
-                <span>{formatElapsed(split.a)}</span>
-                <span>{formatElapsed(partialAt(lane, k))}</span>
-                <Typography
-                  component="small"
+        <Collapse in={open} timeout="auto" unmountOnExit>
+          <Box
+            sx={{
+              mt: 0.5,
+              maxHeight: 130,
+              overflowY: "auto",
+              fontFamily: MONO,
+              fontSize: { xs: 11, sm: 13 },
+            }}
+          >
+            {lane.sp
+              .map((split, k) => ({ split, k }))
+              .reverse()
+              .map(({ split, k }) => (
+                <Box
+                  key={k}
                   sx={{
-                    gridColumn: "1 / -1",
-                    color: "text.secondary",
-                    fontFamily: "inherit",
-                    fontSize: { xs: 10.5, sm: 12 },
+                    display: "grid",
+                    gridTemplateColumns: "3ch 1fr 1fr",
+                    gap: 0.75,
+                    py: 0.4,
+                    borderBottom: "1px solid",
+                    borderColor: "divider",
                   }}
                 >
-                  {lane.sw[split.s]} · {split.m} m
-                </Typography>
-              </Box>
-            ))}
-        </Box>
+                  <b>{k + 1}</b>
+                  <span>{formatElapsed(split.a)}</span>
+                  <span>{formatElapsed(partialAt(lane, k))}</span>
+                  <Typography
+                    component="small"
+                    sx={{
+                      gridColumn: "1 / -1",
+                      color: "text.secondary",
+                      fontFamily: "inherit",
+                      fontSize: { xs: 10.5, sm: 12 },
+                    }}
+                  >
+                    {lane.sw[split.s]} · {split.m} m
+                  </Typography>
+                </Box>
+              ))}
+          </Box>
+        </Collapse>
       </CardContent>
     </Card>
   );

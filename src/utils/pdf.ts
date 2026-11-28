@@ -5,12 +5,24 @@ import { formatElapsed } from './time'
 import { laneMeters } from './lane'
 import { swimmerRows, bestPartialsByMeters, isBestRow } from './export'
 
+// La fuente por defecto de jsPDF no dibuja flechas, así que acá la
+// comparación va como diferencia con signo ("-0.78s" / "+1.03s") y
+// se colorea el texto: verde si fue más rápido, rojo si más lento.
 function diffCellText(diffMs: number | null): string {
   if (diffMs === null) return 'sin comparación'
   const diffSec = diffMs / 1000
-  if (diffMs < 0) return `Mejoró ${diffSec.toFixed(2)}s`
-  if (diffMs > 0) return `Empeoró +${diffSec.toFixed(2)}s`
+  if (diffMs < 0) return `${diffSec.toFixed(2)}s`
+  if (diffMs > 0) return `+${diffSec.toFixed(2)}s`
   return 'Igual'
+}
+
+type Rgb = [number, number, number]
+const FASTER_COLOR: Rgb = [0, 140, 60]
+const SLOWER_COLOR: Rgb = [200, 40, 30]
+
+function diffCellColor(diffMs: number | null): Rgb | null {
+  if (diffMs === null || diffMs === 0) return null
+  return diffMs < 0 ? FASTER_COLOR : SLOWER_COLOR
 }
 
 export function exportResultsPdf(run: LaneRun[], filename = 'resultados.pdf'): void {
@@ -58,6 +70,8 @@ export function exportResultsPdf(run: LaneRun[], filename = 'resultados.pdf'): v
     const bestRowIndexes = new Set<number>()
     // Primera fila de cada nadador, para marcar dónde empieza cada uno.
     const swimmerStartRowIndexes = new Set<number>()
+    // Color del texto de la columna "Comparación" por fila.
+    const diffColorByRow = new Map<number, Rgb>()
     lane.sw.forEach((name, j) => {
       const rows = swimmerRows(lane, j)
       if (rows.length === 0) return
@@ -66,6 +80,8 @@ export function exportResultsPdf(run: LaneRun[], filename = 'resultados.pdf'): v
       rows.forEach((row) => {
         const isBest = isBestRow(row, best)
         if (isBest) bestRowIndexes.add(body.length)
+        const diffColor = diffCellColor(row.diffMs)
+        if (diffColor) diffColorByRow.set(body.length, diffColor)
         body.push([
           name,
           String(row.index + 1),
@@ -86,6 +102,12 @@ export function exportResultsPdf(run: LaneRun[], filename = 'resultados.pdf'): v
       alternateRowStyles: { fillColor: [245, 245, 245] },
       margin: { left: 14, right: 14 },
       didParseCell: (data) => {
+        // Comparación en verde/rojo (las filas de mejor tiempo ya van
+        // en negro sobre amarillo, y ahí se pisa más abajo).
+        if (data.section === 'body' && data.column.index === 5) {
+          const color = diffColorByRow.get(data.row.index)
+          if (color) data.cell.styles.textColor = color
+        }
         if (data.section === 'body' && bestRowIndexes.has(data.row.index)) {
           data.cell.styles.fillColor = [255, 230, 0]
           data.cell.styles.textColor = [20, 20, 20]
@@ -96,7 +118,7 @@ export function exportResultsPdf(run: LaneRun[], filename = 'resultados.pdf'): v
           ;(data.cell.styles as unknown as { lineWidth: { top: number; right: number; bottom: number; left: number } }).lineWidth = {
             top: 0.75,
             right: 0,
-            bottom: 0.1,
+            bottom: 0,
             left: 0,
           }
           data.cell.styles.lineColor = [20, 20, 20]

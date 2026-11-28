@@ -82,18 +82,15 @@ function bestSplitIndexes(lane: LaneRun): Set<number> {
   return result
 }
 
-// Ancho fijo para la palabra ("Mejoró"/"Empeoró"/"Igual"): "Empeoró"
-// (7 letras) es la más larga, así que rellenamos a 8 para que el
-// número que sigue arranque siempre en la misma columna EN FUENTE
-// MONOESPACIADA (ver el ``` de laneToText).
-const DIFF_WORD_WIDTH = 8
-
+// Comparación para el texto: flecha + diferencia con signo, sin
+// palabras ("mejoró"/"empeoró"). La flecha ya dice si fue más rápido
+// (↓) o más lento (↑) que su parcial anterior de la misma distancia.
 function diffText(diffMs: number | null): string {
   if (diffMs === null) return '  · sin comparación'
   const diffSec = diffMs / 1000
-  if (diffMs < 0) return `  ↓ ${'Mejoró'.padEnd(DIFF_WORD_WIDTH)}${diffSec.toFixed(2)}s`
-  if (diffMs > 0) return `  ↑ ${'Empeoró'.padEnd(DIFF_WORD_WIDTH)}+${diffSec.toFixed(2)}s`
-  return `  → ${'Igual'.padEnd(DIFF_WORD_WIDTH)}`
+  if (diffMs < 0) return `  ↓ ${diffSec.toFixed(2)}s`
+  if (diffMs > 0) return `  ↑ +${diffSec.toFixed(2)}s`
+  return '  → igual'
 }
 
 // Texto plano para WhatsApp, en bloque ``` (fuente monoespaciada) para

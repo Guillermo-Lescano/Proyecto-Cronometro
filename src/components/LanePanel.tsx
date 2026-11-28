@@ -5,26 +5,32 @@ import Button from "@mui/material/Button";
 import Box from "@mui/material/Box";
 import type { LaneRun } from "../store/types";
 import { formatElapsed } from "../utils/time";
+
 interface LanePanelProps {
   lane: LaneRun;
   elapsedMs: number;
+  running: boolean;
   onToggle: () => void;
   onSplit: () => void;
   onUndo: () => void;
   onReset: () => void;
 }
+
 function prevAmount(lane: LaneRun, k: number): number {
   return k > 0 ? lane.sp[k - 1].a : 0;
 }
+
 export default function LanePanel({
   lane,
   elapsedMs,
+  running,
   onToggle,
   onSplit,
   onUndo,
   onReset,
 }: LanePanelProps) {
-  const meters = lane.sp.length * (lane.m || 50);
+  const meters = lane.sp.reduce((total, split) => total + split.m, 0);
+
   return (
     <Paper
       sx={{
@@ -32,7 +38,6 @@ export default function LanePanel({
         borderRadius: { xs: 1, sm: 2, md: 3 },
       }}
     >
-      {" "}
       <Typography
         variant="h6"
         sx={{
@@ -41,17 +46,16 @@ export default function LanePanel({
           fontSize: { xs: "1rem", sm: "1.25rem" },
         }}
       >
-        {" "}
-        {lane.team}{" "}
-      </Typography>{" "}
+        {lane.team}
+      </Typography>
+
       <Typography
         color="text.secondary"
         sx={{ mb: 1, fontSize: { xs: "0.85rem", sm: "1rem" } }}
       >
-        {" "}
-        Nadador: <b>{lane.sw[lane.cur]}</b> ({lane.cur + 1}/{lane.sw.length}
-        ){" "}
-      </Typography>{" "}
+        Nadador: <b>{lane.sw[lane.cur]}</b> ({lane.cur + 1}/{lane.sw.length})
+      </Typography>
+
       <Typography
         align="center"
         sx={{
@@ -63,28 +67,26 @@ export default function LanePanel({
           my: 0.5,
         }}
       >
-        {" "}
-        {formatElapsed(elapsedMs)}{" "}
-      </Typography>{" "}
+        {formatElapsed(elapsedMs)}
+      </Typography>
+
       <Typography
         align="center"
         sx={{ mb: 1, fontSize: { xs: "0.8rem", sm: "1rem" } }}
       >
-        {" "}
         <Box
           component="b"
           sx={{ color: "warning.main", fontSize: { xs: 20, sm: 24 } }}
         >
-          {" "}
-          {meters} m{" "}
+          {meters} m
         </Box>{" "}
-        · {lane.sp.length} parciales{" "}
-      </Typography>{" "}
+        · {lane.sp.length} parciales
+      </Typography>
+
       <Stack direction="row" spacing={{ xs: 0.5, sm: 1 }} sx={{ mb: 1 }}>
-        {" "}
         <Button
           variant="contained"
-          color={lane.running ? "secondary" : "primary"}
+          color={running ? "secondary" : "primary"}
           fullWidth
           onClick={onToggle}
           sx={{
@@ -95,8 +97,9 @@ export default function LanePanel({
             py: 0,
           }}
         >
-          {lane.running ? "Pausa" : lane.acc ? "Seguir" : "Iniciar"}
+          {running ? "Pausa" : elapsedMs > 0 ? "Seguir" : "Iniciar"}
         </Button>
+
         <Button
           variant="outlined"
           fullWidth
@@ -111,13 +114,14 @@ export default function LanePanel({
         >
           Reset
         </Button>
-      </Stack>{" "}
+      </Stack>
+
       <Button
         variant="contained"
         color="warning"
         fullWidth
         size="large"
-        disabled={!lane.running}
+        disabled={!running}
         onClick={onSplit}
         sx={{
           minHeight: { xs: 64, sm: 88 },
@@ -125,9 +129,9 @@ export default function LanePanel({
           mb: 1,
         }}
       >
-        {" "}
-        PARCIAL{" "}
-      </Button>{" "}
+        PARCIAL
+      </Button>
+
       <Button
         variant="outlined"
         fullWidth
@@ -135,9 +139,9 @@ export default function LanePanel({
         disabled={lane.sp.length === 0}
         sx={{ mb: 1, fontSize: { xs: "0.75rem", sm: "0.875rem" } }}
       >
-        {" "}
-        Deshacer parcial{" "}
-      </Button>{" "}
+        Deshacer parcial
+      </Button>
+
       <Box
         sx={{
           maxHeight: 150,
@@ -146,7 +150,6 @@ export default function LanePanel({
           fontSize: { xs: 13, sm: 15 },
         }}
       >
-        {" "}
         {[...lane.sp]
           .map((split, k) => ({ split, k }))
           .reverse()
@@ -162,10 +165,10 @@ export default function LanePanel({
                 borderColor: "divider",
               }}
             >
-              {""}
-              <b>{k + 1}</b> <span>{formatElapsed(split.a)}</span>
-              <span> {formatElapsed(split.a - prevAmount(lane, k))} </span>
-              {""}
+              <b>{k + 1}</b>
+              <span>{formatElapsed(split.a)}</span>
+              <span>{formatElapsed(split.a - prevAmount(lane, k))}</span>
+
               <Typography
                 component="small"
                 sx={{
@@ -175,12 +178,11 @@ export default function LanePanel({
                   fontSize: { xs: 11, sm: 13 },
                 }}
               >
-                {" "}
-                {lane.sw[split.s]}{" "}
-              </Typography>{" "}
+                {lane.sw[split.s]}
+              </Typography>
             </Box>
-          ))}{" "}
-      </Box>{" "}
+          ))}
+      </Box>
     </Paper>
   );
 }

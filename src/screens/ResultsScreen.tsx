@@ -23,6 +23,7 @@ import {
   isBestRow,
 } from "../utils/export";
 import { exportResultsPdf } from "../utils/pdf";
+import { tabularNums } from "../theme";
 
 // Comparación contra el parcial anterior del mismo nadador y de la
 // misma distancia, sin palabras: flecha hacia abajo + verde si fue
@@ -106,7 +107,10 @@ export default function ResultsScreen({ goTo }: ScreenProps) {
 
         return (
           <Paper key={i} sx={{ p: 1.5, mb: 1.5, borderRadius: 3 }}>
-            <Typography variant="h6" sx={{ color: "warning.main", mb: 1 }}>
+            <Typography
+              variant="h6"
+              sx={{ color: "warning.main", mb: 1, ...tabularNums }}
+            >
               {lane.team} · {laneMeters(lane)} m · Total {formatElapsed(total)}
             </Typography>
 
@@ -125,16 +129,12 @@ export default function ResultsScreen({ goTo }: ScreenProps) {
                       component="span"
                       color="text.secondary"
                       variant="body2"
+                      sx={tabularNums}
                     >
                       ({sumMeters} m · {formatElapsed(sumMs)})
                     </Typography>
                   </Typography>
-                  <Box
-                    sx={{
-                      fontFamily: "ui-monospace, Menlo, monospace",
-                      fontSize: 15,
-                    }}
-                  >
+                  <Box sx={{ ...tabularNums, fontSize: 15 }}>
                     {rows.map((row) => {
                       const diff = diffDisplay(row.diffMs);
                       const isBest = isBestRow(row, best);
@@ -151,7 +151,7 @@ export default function ResultsScreen({ goTo }: ScreenProps) {
                             "@media (max-width: 400px)": {
                               gridTemplateColumns: "22px 0.85fr 2.1fr",
                               gap: 0.25,
-                              fontSize: 12,
+                              fontSize: 13,
                             },
                           }}
                         >
@@ -178,7 +178,7 @@ export default function ResultsScreen({ goTo }: ScreenProps) {
                                 component="span"
                                 sx={{
                                   color: "text.secondary",
-                                  fontSize: { xs: 10.5, sm: 12 },
+                                  fontSize: { xs: 12, sm: 13 },
                                 }}
                               >
                                 {row.meters}m
@@ -205,8 +205,7 @@ export default function ResultsScreen({ goTo }: ScreenProps) {
                                 alignItems: "center",
                                 gap: 0.25,
                                 color: diff.color,
-                                fontFamily: "system-ui, sans-serif",
-                                fontSize: { xs: 11, sm: 12 },
+                                fontSize: { xs: 12, sm: 13 },
                                 whiteSpace: "nowrap",
                               }}
                             >

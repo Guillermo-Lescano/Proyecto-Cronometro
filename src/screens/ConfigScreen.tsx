@@ -12,6 +12,7 @@ import type { ScreenProps } from "../types";
 import { useTimerStore } from "../store/TimerStoreContext";
 import type { TimerConfig } from "../store/types";
 import SwimmerList from "../components/SwimmerList";
+import ThemeModeSelector from "../components/ThemeModeSelector";
 
 const MAX_LANES = 10;
 const MIN_LANES = 1;
@@ -147,6 +148,16 @@ export default function ConfigScreen({ goTo }: ScreenProps) {
       <Typography variant="h5" sx={{ my: 1.5 }}>
         Configuración
       </Typography>
+
+      <Paper sx={{ p: 1.5, mb: 1.5, borderRadius: 3 }}>
+        <Typography variant="h6" sx={{ mb: 1 }}>
+          Apariencia
+        </Typography>
+        <ThemeModeSelector />
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+          "Sistema" sigue el modo claro u oscuro del celular.
+        </Typography>
+      </Paper>
 
       <Paper sx={{ p: 1.5, mb: 1.5, borderRadius: 3 }}>
         <Stack direction="row" alignItems="center" spacing={1}>

@@ -14,6 +14,7 @@ import type { LaneRun } from "../store/types";
 import { HALF_LAP_METERS, LAP_METERS } from "../store/types";
 import { laneMeters, partialAt } from "../utils/lane";
 import { formatElapsed } from "../utils/time";
+import { tabularNums } from "../theme";
 
 interface LaneCardProps {
   lane: LaneRun;
@@ -23,8 +24,6 @@ interface LaneCardProps {
   onUndo: () => void;
   onNextSwimmer: () => void;
 }
-
-const MONO = "ui-monospace, Menlo, monospace";
 
 export default function LaneCard({
   lane,
@@ -43,6 +42,8 @@ export default function LaneCard({
   const defaultName = `Andarivel ${laneNumber}`;
   const title =
     lane.team === defaultName ? defaultName.toUpperCase() : lane.team;
+  // Si se deshacen todos los parciales con la lista abierta, se pliega sola.
+  const listOpen = open && lane.sp.length > 0;
 
   return (
     <Card sx={{ borderRadius: { xs: 1, sm: 3 } }}>
@@ -85,7 +86,7 @@ export default function LaneCard({
               component="span"
               variant="caption"
               color="text.secondary"
-              sx={{ display: "block" }}
+              sx={{ display: "block", ...tabularNums }}
             >
               Nadador {lane.cur + 1}/{lane.sw.length}
             </Typography>
@@ -95,7 +96,7 @@ export default function LaneCard({
               sx={{
                 display: "block",
                 fontWeight: 800,
-                fontSize: { xs: 18, sm: 22 },
+                fontSize: { xs: "1.125rem", sm: "1.375rem" },
                 lineHeight: 1.15,
               }}
             >
@@ -106,7 +107,7 @@ export default function LaneCard({
                 component="span"
                 variant="caption"
                 color="text.secondary"
-                sx={{ display: "block" }}
+                sx={{ display: "block", ...tabularNums }}
               >
                 Tirada {lane.stint}/{lane.stintM} m
               </Typography>
@@ -129,14 +130,14 @@ export default function LaneCard({
           <Box
             component="span"
             sx={{
-              fontSize: { xs: 22, sm: 28 },
+              fontSize: { xs: "1.375rem", sm: "1.75rem" },
               fontWeight: 800,
               lineHeight: 1.1,
             }}
           >
             +1 Vuelta
           </Box>
-          <Box component="span" sx={{ fontSize: 13, fontWeight: 600 }}>
+          <Box component="span" sx={{ fontSize: "0.875rem", fontWeight: 600 }}>
             {LAP_METERS} m
           </Box>
         </Button>
@@ -168,34 +169,41 @@ export default function LaneCard({
 
           <Typography
             component="span"
-            sx={{ color: "warning.main", fontWeight: 800, fontSize: 20 }}
+            sx={{
+              color: "warning.main",
+              fontWeight: 800,
+              fontSize: "1.25rem",
+              ...tabularNums,
+            }}
           >
             {laneMeters(lane)} m
           </Typography>
 
           <IconButton
-            aria-label={open ? "Ocultar parciales" : "Ver parciales"}
-            aria-expanded={open}
+            aria-label={listOpen ? "Ocultar parciales" : "Ver parciales"}
+            aria-expanded={listOpen}
             onClick={() => setOpen((o) => !o)}
             disabled={lane.sp.length === 0}
           >
             <ExpandMoreIcon
               sx={{
-                transform: open ? "rotate(180deg)" : "rotate(0deg)",
+                transform: listOpen ? "rotate(180deg)" : "rotate(0deg)",
                 transition: "transform 0.2s",
               }}
             />
           </IconButton>
         </Stack>
 
-        <Collapse in={open} timeout="auto" unmountOnExit>
+        {/* Lista compacta de parciales. En la mitad de un celular angosto
+            no entran dos tiempos a 14px, por eso 13px hasta "sm". */}
+        <Collapse in={listOpen} timeout="auto" unmountOnExit>
           <Box
             sx={{
               mt: 0.5,
               maxHeight: 130,
               overflowY: "auto",
-              fontFamily: MONO,
-              fontSize: { xs: 11, sm: 13 },
+              fontSize: { xs: 13, sm: 14 },
+              ...tabularNums,
             }}
           >
             {lane.sp
@@ -222,7 +230,7 @@ export default function LaneCard({
                       gridColumn: "1 / -1",
                       color: "text.secondary",
                       fontFamily: "inherit",
-                      fontSize: { xs: 10.5, sm: 12 },
+                      fontSize: "inherit",
                     }}
                   >
                     {lane.sw[split.s]} · {split.m} m

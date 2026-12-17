@@ -12,6 +12,7 @@ import { useTimerStore } from "../store/TimerStoreContext";
 import { useWakeLock } from "../hooks/useWakeLock";
 import LaneCard from "../components/LaneCard";
 import { formatClock } from "../utils/time";
+import { tabularNums } from "../theme";
 
 function vibrate() {
   if ("vibrate" in navigator) {
@@ -86,11 +87,13 @@ export default function RunScreen({ goTo }: ScreenProps) {
         <Typography
           component="div"
           sx={{
-            fontFamily: "ui-monospace, Menlo, monospace",
             fontWeight: 800,
-            fontSize: { xs: 56, sm: 76 },
+            // Escala con el ancho del celular: ~58px en 360px, tope 88px.
+            fontSize: "clamp(3rem, 16vw, 5.5rem)",
             lineHeight: 1,
+            letterSpacing: "-0.02em",
             color: "primary.main",
+            ...tabularNums,
           }}
         >
           {formatClock(elapsed)}

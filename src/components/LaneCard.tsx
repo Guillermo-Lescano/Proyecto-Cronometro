@@ -46,7 +46,7 @@ export default function LaneCard({
   const listOpen = open && lane.sp.length > 0;
 
   return (
-    <Card sx={{ borderRadius: { xs: 1, sm: 3 } }}>
+    <Card>
       <CardContent
         sx={{
           p: { xs: 1, sm: 1.5 },
@@ -57,7 +57,7 @@ export default function LaneCard({
           variant="subtitle1"
           noWrap
           sx={{
-            color: "warning.main",
+            color: "primary.main",
             fontWeight: 800,
             lineHeight: 1.2,
             mb: 0.75,
@@ -79,7 +79,7 @@ export default function LaneCard({
               borderRadius: 1,
               p: 0.75,
               mb: 1,
-              bgcolor: "action.hover",
+              bgcolor: "secondary.light",
             }}
           >
             <Typography
@@ -122,7 +122,6 @@ export default function LaneCard({
         <Button
           fullWidth
           variant="contained"
-          color="warning"
           disabled={!canLap}
           onClick={() => onLap(LAP_METERS)}
           sx={{ minHeight: { xs: 80, sm: 96 }, flexDirection: "column" }}
@@ -145,10 +144,9 @@ export default function LaneCard({
         <Button
           fullWidth
           variant="outlined"
-          color="warning"
           disabled={!canLap}
           onClick={() => onLap(HALF_LAP_METERS)}
-          sx={{ mt: 1, minHeight: 45 }}
+          sx={{ mt: 1 }}
         >
           ½ Vuelta ({HALF_LAP_METERS} m)
         </Button>
@@ -170,7 +168,6 @@ export default function LaneCard({
           <Typography
             component="span"
             sx={{
-              color: "warning.main",
               fontWeight: 800,
               fontSize: "1.25rem",
               ...tabularNums,

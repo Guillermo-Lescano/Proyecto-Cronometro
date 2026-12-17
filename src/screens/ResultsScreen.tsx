@@ -26,9 +26,10 @@ import { exportResultsPdf } from "../utils/pdf";
 import { tabularNums } from "../theme";
 
 // Comparación contra el parcial anterior del mismo nadador y de la
-// misma distancia, sin palabras: flecha hacia abajo + verde si fue
-// más rápido, flecha hacia arriba + rojo si fue más lento. `hint` es
-// el texto accesible de la flecha (lectores de pantalla y tooltip).
+// misma distancia, sin palabras: flecha hacia abajo + verde (éxito) si
+// fue más rápido, flecha hacia arriba + rojo (error) si fue más lento.
+// `hint` es el texto accesible de la flecha (lectores de pantalla y
+// tooltip).
 function diffDisplay(diffMs: number | null): {
   label: string;
   color: string;
@@ -42,7 +43,7 @@ function diffDisplay(diffMs: number | null): {
   if (diffMs < 0) {
     return {
       label: `${diffSec.toFixed(2)} s`,
-      color: "primary.main",
+      color: "success.main",
       Icon: ArrowDownwardIcon,
       hint: "Más rápido que su parcial anterior",
     };
@@ -106,10 +107,10 @@ export default function ResultsScreen({ goTo }: ScreenProps) {
         const total = lane.sp.length ? lane.sp[lane.sp.length - 1].a : 0;
 
         return (
-          <Paper key={i} sx={{ p: 1.5, mb: 1.5, borderRadius: 3 }}>
+          <Paper key={i} sx={{ p: 1.5, mb: 1.5 }}>
             <Typography
               variant="h6"
-              sx={{ color: "warning.main", mb: 1, ...tabularNums }}
+              sx={{ color: "primary.main", mb: 1, ...tabularNums }}
             >
               {lane.team} · {laneMeters(lane)} m · Total {formatElapsed(total)}
             </Typography>

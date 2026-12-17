@@ -53,13 +53,39 @@ const theme = createTheme({
     button: { fontSize: "0.9375rem", fontWeight: 700, textTransform: "none" },
   },
   components: {
+    // Todo lo tocable mide al menos 48px.
     MuiButton: {
       styleOverrides: {
-        root: {
-          minHeight: 48,
-          borderRadius: 10,
-        },
+        root: { minHeight: 48, borderRadius: 12 },
         sizeSmall: { fontSize: "0.875rem" },
+      },
+    },
+    MuiIconButton: {
+      styleOverrides: {
+        root: { minWidth: 48, minHeight: 48 },
+      },
+    },
+    MuiOutlinedInput: {
+      styleOverrides: {
+        root: { minHeight: 48 },
+      },
+    },
+    MuiToggleButton: {
+      styleOverrides: {
+        // Seleccionado: fondo suave + aro del color primario (se nota
+        // aunque haya mucho sol; el fondo solo es muy sutil).
+        root: ({ theme }) => {
+          const t = theme.vars || theme;
+          return {
+            minHeight: 48,
+            "&.Mui-selected": {
+              backgroundColor: t.palette.secondary.light,
+              color: t.palette.text.primary,
+              boxShadow: `inset 0 0 0 2px ${t.palette.primary.main}`,
+              "&:hover": { backgroundColor: t.palette.secondary.light },
+            },
+          };
+        },
       },
     },
     MuiFormHelperText: {
@@ -67,14 +93,22 @@ const theme = createTheme({
         root: { fontSize: "0.875rem" },
       },
     },
+    // Cards y paneles: superficie del modo, borde fino y radio único
+    // para toda la app (se cambia acá). Sin backgroundImage para que el
+    // modo oscuro no aclare las superficies con el "overlay" de MUI.
     MuiPaper: {
       styleOverrides: {
-        // Borde fino del color de divisor del modo actual. Sin
-        // backgroundImage para que el modo oscuro no aclare las
-        // superficies con el "overlay" de elevación de MUI.
         root: ({ theme }) => ({
           backgroundImage: "none",
+          borderRadius: 16,
           border: `1px solid ${(theme.vars || theme).palette.divider}`,
+        }),
+        // Sombra suave solo en modo claro (tomada del color de texto del
+        // tema); en oscuro las cards se separan por el borde.
+        elevation1: ({ theme }) => ({
+          boxShadow:
+            "0 1px 2px rgba(var(--mui-palette-text-primaryChannel) / 0.06), 0 4px 14px rgba(var(--mui-palette-text-primaryChannel) / 0.08)",
+          ...theme.applyStyles("dark", { boxShadow: "none" }),
         }),
       },
     },

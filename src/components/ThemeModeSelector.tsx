@@ -9,6 +9,7 @@ type Mode = "light" | "dark" | "system";
 
 // Selector de apariencia: Claro / Oscuro / Sistema. MUI guarda la
 // elección en localStorage (clave "mui-mode") y la restaura al abrir.
+// El aspecto del botón seleccionado está en theme.ts (MuiToggleButton).
 export default function ThemeModeSelector() {
   const { mode, setMode } = useColorScheme();
 
@@ -19,22 +20,21 @@ export default function ThemeModeSelector() {
     <ToggleButtonGroup
       exclusive
       fullWidth
-      color="primary"
       value={mode}
       onChange={(_, next: Mode | null) => {
         if (next) setMode(next);
       }}
       aria-label="Apariencia"
     >
-      <ToggleButton value="light" sx={{ minHeight: 48, gap: 1 }}>
+      <ToggleButton value="light" sx={{ gap: 1 }}>
         <LightModeIcon fontSize="small" />
         Claro
       </ToggleButton>
-      <ToggleButton value="dark" sx={{ minHeight: 48, gap: 1 }}>
+      <ToggleButton value="dark" sx={{ gap: 1 }}>
         <DarkModeIcon fontSize="small" />
         Oscuro
       </ToggleButton>
-      <ToggleButton value="system" sx={{ minHeight: 48, gap: 1 }}>
+      <ToggleButton value="system" sx={{ gap: 1 }}>
         <SettingsBrightnessIcon fontSize="small" />
         Sistema
       </ToggleButton>

@@ -149,7 +149,7 @@ export default function ConfigScreen({ goTo }: ScreenProps) {
         Configuración
       </Typography>
 
-      <Paper sx={{ p: 1.5, mb: 1.5, borderRadius: 3 }}>
+      <Paper sx={{ p: 1.5, mb: 1.5 }}>
         <Typography variant="h6" sx={{ mb: 1 }}>
           Apariencia
         </Typography>
@@ -159,7 +159,7 @@ export default function ConfigScreen({ goTo }: ScreenProps) {
         </Typography>
       </Paper>
 
-      <Paper sx={{ p: 1.5, mb: 1.5, borderRadius: 3 }}>
+      <Paper sx={{ p: 1.5, mb: 1.5 }}>
         <Stack direction="row" alignItems="center" spacing={1}>
           <Typography sx={{ flex: 1 }}>
             Andariveles: <b>{config.cfg.length}</b>{" "}
@@ -191,9 +191,9 @@ export default function ConfigScreen({ goTo }: ScreenProps) {
       </Paper>
 
       {config.cfg.map((lane, i) => (
-        <Paper key={i} sx={{ p: 1.5, mb: 1.5, borderRadius: 3 }}>
+        <Paper key={i} sx={{ p: 1.5, mb: 1.5 }}>
           <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1 }}>
-            <Typography variant="h6" sx={{ flex: 1, color: "warning.main" }}>
+            <Typography variant="h6" sx={{ flex: 1, color: "primary.main" }}>
               Andarivel {i + 1}
             </Typography>
             <Button
